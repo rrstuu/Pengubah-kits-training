@@ -1,0 +1,132 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Siapkan proyek Capacitor
+        run: |
+          mkdir -p www
+          cp index.html style.css app.js kits.json kits-1.pak kits-2.pak kits-3.pak icon.png www/
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.pengubahkits.app",
+            "appName": "Pengubah Training Kits",
+            "webDir": "www",
+            "plugins": {
+              "SplashScreen": {
+                "launchShowDuration": 1500,
+                "backgroundColor": "#5b3df5",
+                "showSpinner": false,
+                "androidSplashResourceName": "splash"
+              }
+            }
+          }
+          JSON
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/status-bar@6 @capacitor/splash-screen@6 @fontsource-variable/sora @fontsource-variable/dm-sans
+          mkdir -p www/fonts
+          for f in sora:sora dm-sans:dm-sans; do
+            pkg=${f%%:*}; out=${f##*:}
+            src=$(find node_modules/@fontsource-variable/$pkg/files -name '*latin-wght-normal.woff2' | head -1)
+            if [ -n "$src" ]; then cp "$src" www/fonts/$out.woff2; echo "font $pkg: $src"; else echo "::warning::Font $pkg tidak ditemukan, memakai font bawaan"; fi
+          done
+          npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' $M
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/></manifest>#' $M
+          grep -q "WRITE_EXTERNAL_STORAGE" $M || { echo "::error::Izin penyimpanan gagal ditambahkan ke manifest"; exit 1; }
+          grep -o 'uses-permission[^/]*' $M || true
+          sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle
+          D=android/app/src/main/java/com/pengubahkits/app
+          mkdir -p $D
+          cp FilePlugin.java MainActivity.java $D/
+
+      - name: Ikon dan splash dari icon.png
+        run: |
+          set -e
+          if [ ! -f icon.png ]; then echo "::error::File icon.png tidak ditemukan di repo. Unggah icon.png ke root repo."; exit 1; fi
+          if ! command -v magick >/dev/null && ! command -v convert >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick; fi
+          convert() { if command -v magick >/dev/null; then magick "$@"; else command convert "$@"; fi; }
+          identify() { if command -v magick >/dev/null; then magick identify "$@"; else command identify "$@"; fi; }
+          echo "icon.png: $(identify icon.png)"
+          RES=android/app/src/main/res
+          convert icon.png -trim +repage logo.png
+          W=$(identify -format %w logo.png); H=$(identify -format %h logo.png); S=$(( W>H ? W : H ))
+          convert logo.png -background none -gravity center -extent ${S}x${S} logo_sq.png
+          c() { convert logo_sq.png -format "%[hex:p{$1,$2}]" info:; }
+          y=$((S*4/100)); x=$((S/2))
+          NAVY=$(c $x $y); NAVY=${NAVY:0:6}
+          NAVY2=$(c $x $((S-1-y))); NAVY2=${NAVY2:0:6}
+          echo "warna latar: #$NAVY sampai #$NAVY2"
+          convert -size 432x432 gradient:"#$NAVY-#$NAVY2" bg432.png
+          convert logo_sq.png -filter Lanczos -resize 360x360 -background none -gravity center -extent 432x432 fg432.png
+          for spec in mdpi:108:48 hdpi:162:72 xhdpi:216:96 xxhdpi:324:144 xxxhdpi:432:192; do
+            IFS=: read d a l <<< "$spec"
+            mkdir -p $RES/mipmap-$d
+            convert fg432.png -resize ${a}x${a} $RES/mipmap-$d/ic_launcher_foreground.png
+            convert bg432.png -resize ${a}x${a} $RES/mipmap-$d/ic_bg.png
+            convert logo_sq.png -filter Lanczos -resize ${l}x${l} $RES/mipmap-$d/ic_launcher.png
+            cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
+          done
+          mkdir -p $RES/mipmap-anydpi-v26
+          for n in ic_launcher ic_launcher_round; do
+          cat > $RES/mipmap-anydpi-v26/$n.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@mipmap/ic_bg"/>
+            <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          done
+          mkdir -p $RES/drawable
+          for f in $(find $RES -name 'splash.png') $RES/drawable/splash.png; do
+            [ -f "$f" ] || continue
+            sz=$(identify -format '%wx%h' "$f"); sw=${sz%x*}; sh=${sz#*x}; m=$(( sw<sh ? sw : sh )); b=$((m*40/100))
+            convert -size $sz gradient:"#$NAVY-#$NAVY2" \( logo_sq.png -filter Lanczos -resize ${b}x${b} \) -gravity center -composite "$f"
+          done
+          ST=$RES/values/styles.xml
+          if grep -q 'Theme.SplashScreen' $ST; then
+            sed -i "s#<item name=\"android:background\">@drawable/splash</item>#&<item name=\"windowSplashScreenBackground\">\#$NAVY</item>#" $ST
+          fi
+          echo "Ikon yang dibuat:"; ls -la $RES/mipmap-xxxhdpi $RES/mipmap-anydpi-v26
+
+      - name: Build APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Simpan APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: Pengubah-Training-Kits-v1.${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Terbitkan rilis baru (rilis lama tidak dihapus)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Pengubah-Training-Kits-v1.${{ github.run_number }}.apk
+          gh release create "v1.${{ github.run_number }}" "Pengubah-Training-Kits-v1.${{ github.run_number }}.apk" --title "Pengubah Training Kits v1.${{ github.run_number }}" --notes "Pengubah Training Kits v1.${{ github.run_number }}. Unduh file APK lalu pasang. Rilis versi lama tetap tersedia." --target "${{ github.sha }}" --latest
+          
