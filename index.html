@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#5b3df5">
+<title>Pengubah Training Kits</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-step="1">
+
+<div id="gate" hidden>
+  <div class="gate-ic"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+  <h2>Butuh izin penyimpanan</h2>
+  <p>Agar hasil bisa disimpan di Documents/Pengubah Training Kits, aplikasi butuh izin <b>file dan media</b>. Ketuk tombol di bawah, lalu pilih <b>Izinkan</b>. Di Android 11 ke atas, aktifkan <b>Akses semua file</b>, lalu kembali ke aplikasi ini.</p>
+  <button class="cta" id="gateBtn">Berikan izin</button>
+  <button class="ghost" id="gateSet" type="button">Buka pengaturan aplikasi</button>
+</div>
+
+<header class="hero">
+  <div class="brand">
+    <img src="icon.png" alt="">
+    <div><h1>Pengubah Training Kits</h1><p>Pasang kit latihan ke dt09.img</p></div>
+  </div>
+  <ol class="stepper">
+    <li data-s="1"><i>1</i><span>File</span></li>
+    <li data-s="2"><i>2</i><span>Kit</span></li>
+    <li data-s="3"><i>3</i><span>Patch</span></li>
+    <li data-s="4"><i>4</i><span>Simpan</span></li>
+  </ol>
+</header>
+
+<main>
+  <section class="screen" data-p="1">
+    <div class="pick">
+      <div class="pick-ic"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg></div>
+      <h2>Pilih file dt09.img</h2>
+      <p>Hanya file bernama <b>dt09.img</b> yang bisa dipakai. Pilih yang asli, yang belum pernah di-patch.</p>
+    </div>
+    <p class="msg" id="imgMsg" hidden></p>
+  </section>
+
+  <section class="screen" data-p="2">
+    <h2 class="ttl">Pilih kit</h2>
+    <p class="lead">Ketuk salah satu kit. Gambar menunjukkan hasilnya.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="screen center" data-p="3">
+    <div class="ring"><svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fgc" cx="60" cy="60" r="52"/></svg><b>0%</b></div>
+    <h2 class="ttl" id="p3t">Siap di-patch</h2>
+    <p class="lead" id="p3s"></p>
+    <p class="msg" id="runMsg" hidden></p>
+  </section>
+
+  <section class="screen center" data-p="4">
+    <div class="ring"><svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fgc" cx="60" cy="60" r="52"/></svg><b>0%</b></div>
+    <h2 class="ttl" id="p4t">Patch selesai</h2>
+    <p class="lead" id="p4s">Hasil siap disimpan ke Documents/Pengubah Training Kits.</p>
+    <p class="msg" id="saveMsg" hidden></p>
+  </section>
+</main>
+
+<footer class="bar">
+  <button class="ghost" id="backBtn" hidden>Kembali</button>
+  <button class="cta" id="mainBtn">Pilih file dt09.img</button>
+</footer>
+
+<input type="file" id="imgInput" hidden>
+<script src="app.js"></script>
+</body>
+</html>
