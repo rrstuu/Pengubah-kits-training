@@ -26,7 +26,7 @@ jobs:
       - name: Siapkan proyek Capacitor
         run: |
           mkdir -p www
-          cp index.html style.css app.js kits.json kits-1.pak kits-2.pak kits-3.pak icon.png www/
+          cp index.html style.css app.js kits.json kits-1.pak kits-2.pak kits-3.pak icon.png fb.png www/
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.pengubahkits.app",
@@ -129,4 +129,3 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk Pengubah-Training-Kits-v1.${{ github.run_number }}.apk
           gh release create "v1.${{ github.run_number }}" "Pengubah-Training-Kits-v1.${{ github.run_number }}.apk" --title "Pengubah Training Kits v1.${{ github.run_number }}" --notes "Pengubah Training Kits v1.${{ github.run_number }}. Unduh file APK lalu pasang. Rilis versi lama tetap tersedia." --target "${{ github.sha }}" --latest
-          
